@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; worker-src blob:; media-src blob:; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>SL Audio Converter</title>
+<link rel="stylesheet" href="css/style.css">
+</head><body>
+<header><nav><strong><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#b7fa72"/><path d="M8 16v5m5-10v14m5-19v24m5-17v10m5-8v5" stroke="#10241f" stroke-width="2.6" stroke-linecap="round"/></svg> SL Audio Converter</strong>
+<a href="docs/index.html" target="_blank" rel="noopener">Manual ↗</a></nav></header>
+<main>
+<div class="intro"><div><small>SECOND LIFE &nbsp; / &nbsp; WAV</small>
+<h1 data-ja="音楽の変換と分割">Convert & split music</h1></div>
+<span class="badge" data-ja="●　ブラウザ内で処理・外部送信なし">●　Local processing only</span></div>
+<fieldset id="controls"><div class="grid">
+<div>
+<section id="drop">
+<svg width="50" height="42" viewBox="0 0 50 42" aria-hidden="true"><path d="M4 15v12m7-19v26m7-30v34m7-24v14m7-20v26m7-23v20m7-16v12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+<h2 data-ja="ここに音源をドロップ">Drop your music here</h2>
+<p>MIDI · MP3 · OGG · WAV · FLAC · AAC · M4A</p>
+<div class="row center"><button class="primary" id="choose" data-ja="＋ ファイルを追加">＋ Add files</button><button id="folder" data-ja="フォルダを選択">Choose folder</button></div>
+<div id="sourceInfo"></div><button hidden id="reload" data-ja="前回のフォルダを再読込">Reload folder</button>
+<input hidden type="file" id="files" multiple accept=".mid,.midi,.mp3,.ogg,.wav,.flac,.aac,.m4a">
+<input hidden type="file" id="tree" webkitdirectory multiple>
+</section>
+<section><div class="row spread"><h2><span data-ja="変換リスト">Queue</span> <b id="count">0</b></h2><button id="clear" class="quiet" data-ja="すべて解除">Clear all</button></div>
+<div id="queue"></div><p id="empty" data-ja="音源を追加すると、試聴と出力名の確認ができます。">Add music to preview it and review output names.</p>
+</section>
+<section><div class="row spread"><h2 data-ja="保存先">Destination</h2><button id="destination" data-ja="フォルダを指定">Choose folder</button></div>
+<p id="outputInfo"></p><button id="unset" hidden data-ja="指定を解除">Disconnect</button></section>
+</div>
+<section class="settings"><h2 data-ja="共通の変換設定">Batch settings</h2>
+<p class="spec">WAV　44.1 kHz　16 bit　Mono</p>
+<label><span data-ja="分割の長さ">Clip length</span><select id="preset"><option value="5">5 s</option><option value="9.8">9.8 s</option><option value="10" data-ja="10 秒（標準）">10 s (default)</option><option value="15">15 s</option><option value="20">20 s</option><option value="25">25 s</option><option value="29.5">29.5 s</option><option value="29.99">29.99 s</option><option value="30">30 s</option><option value="" data-ja="自由入力">Custom</option></select></label>
+<label><span data-ja="秒数（5 ～ 30）">Seconds (5 – 30)</span><input id="seconds" type="number" min="5" max="30" step="0.01" required></label>
+<label><span data-ja="音圧を最適化">Optimize loudness</span><input id="normalize" type="checkbox"></label>
+<label><span data-ja="目標ラウドネス">Target</span> (LUFS)<input id="lufs" type="number" min="-40" max="-6" step="0.1" required></label>
+<label><span data-ja="音割れ防止">Limit peaks</span><input type="checkbox" id="protect"></label>
+<label><span data-ja="最大ピーク">Ceiling</span> (dBTP)<input id="peak" type="number" min="-12" max="0" step="0.1" required></label>
+<hr>
+<label>MIDI<select id="midi"><option value="gm">SGM · GM</option><option value="piano">SGM · Piano</option><option value="sf2" data-ja="外部 SF2">Local SF2</option></select></label>
+<div id="custom" hidden><input id="sf2" type="file" accept=".sf2"><p id="fontLabel"></p></div>
+<label><span data-ja="接頭辞">Prefix</span><input id="prefix" maxlength="16" pattern="[a-zA-Z0-9_]{0,16}"></label>
+<label><span data-ja="小文字に統一">Lowercase names</span><input type="checkbox" id="lower"></label>
+<label><span data-ja="既存の曲をスキップ">Skip existing tracks</span><input type="checkbox" id="skip"></label>
+<hr>
+<div class="row"><button id="save" data-ja="設定保存">Save settings</button><button id="load" data-ja="設定読込">Load settings</button>
+<button id="reset" class="quiet" data-ja="初期化">Reset</button></div>
+<div class="row"><button class="quiet" id="import" data-ja="JSON取込">Import JSON</button><button class="quiet" id="export" data-ja="JSON書出">Export JSON</button></div>
+<input type="file" hidden id="json" accept=".json">
+</section>
+</div></fieldset>
+<section class="action"><div class="row spread"><div class="grow"><div role="status" id="status"></div><progress value="0" max="1" id="progress"></progress></div>
+<button id="start" class="primary" data-ja="変換を開始　→">Start conversion　→</button><button hidden id="stop" data-ja="中止">Stop</button></div></section>
+<div id="results"></div>
+<dialog id="approval"><h2 data-ja="MIDI 代替音源の確認">Review MIDI substitutions</h2>
+<p data-ja="代替を許可する曲にチェックしてください。未選択の曲はスキップします。">Select tracks to allow the substitutions shown. Unchecked tracks will be skipped.</p>
+<div id="requests"></div><form method="dialog" class="row"><button value="cancel" data-ja="一括処理を中止">Cancel batch</button><button class="primary" value="ok" data-ja="選択した代替を許可して続行">Allow selected and continue</button></form></dialog>
+<footer>SL Audio Converter　/　v0.1.0　 ·　 SGM v2.01 © David Shan　 ·　 <a href="assets/soundfonts/NOTICE.md">Credits</a></footer>
+</main>
+<script src="js/defaults.js"></script><script src="js/readings.js"></script><script src="js/files.js"></script>
+<script src="js/font.js"></script><script src="js/midi.js"></script><script src="js/dsp.js"></script><script src="js/app.js"></script>
+</body></html>
+
+
