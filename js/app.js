@@ -65,6 +65,7 @@ $('preset').onchange=()=>{
   else {$('seconds').focus();$('seconds').select()}
 }
 $('seconds').oninput=syncPreset
+$('seconds').onchange=syncPreset
 function refresh(){
   syncPreset()
   $('custom').hidden=$('midi').value!=='sf2'
@@ -126,7 +127,7 @@ bind('reset',async()=>{
   statusLine(T('初期設定に戻しました','Defaults restored'))
 })
 $('sf2').onchange=()=>{font=$('sf2').files[0];cfg.fontName=font?.name||'';refresh()}
-for(const k of keys)$(k).onchange=refresh
+for(const k of keys)$(k).addEventListener('change',refresh)
 async function permission(h,mode){
   if(await h.queryPermission({mode})!=='granted'&&await h.requestPermission({mode})!=='granted')throw Error('access')
 }
@@ -139,7 +140,15 @@ bind('unset',()=>{delete dirs.output;cfg.outputFolder='';refresh()})
 bind('choose',()=>$('files').click())
 bind('folder',async()=>{
   if(!window.showDirectoryPicker)return $('tree').click()
-  dirs.source=await showDirectoryPicker({id:'sl-source'})
+  try{dirs.source=await showDirectoryPicker({id:'sl-source'})}
+  catch(e){
+    if(e.name==='AbortError')return
+    if(e.name==='SecurityError'||e.name==='NotAllowedError'||e.name==='TypeError'){
+      $('tree').click()
+      return
+    }
+    throw e
+  }
   cfg.sourceFolder=dirs.source.name;refresh()
   await add(scan(dirs.source))
 })
@@ -156,7 +165,7 @@ drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')}
 drop.ondragleave=()=>drop.classList.remove('over')
 drop.ondrop=e=>{
   e.preventDefault();drop.classList.remove('over')
-  if(busy)return
+  if(busy||$('controls').disabled)return
   const files=Array.from(e.dataTransfer.files)
   const handles=Array.from(e.dataTransfer.items).filter(x=>x.kind==='file').map(x=>x.getAsFileSystemHandle?.())
   guard(async()=>{
@@ -437,13 +446,30 @@ async function run(selection,previewOnly=false){
 bind('start',()=>run(items))
 bind('stop',()=>controller?.abort())
 async function init(){
-  apply(defaults);idle();update()
+  apply(defaults)
+  update()
+  let timer
   try{
-    const state=await storeValue()
-    if(state){dirs=state.dirs;apply(state.cfg);statusLine(T('保存した設定を復元しました','Saved settings restored'))}
-  }catch{statusLine(T('自動復元を利用できません。JSONを使用してください','Restore unavailable. Use JSON instead.'),true)}
+    // Never allow a late database read to overwrite an edit or a newly chosen folder.
+    const state=await Promise.race([
+      storeValue(),
+      new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('restore')),1500)})
+    ])
+    if(state){
+      apply(state.cfg)
+      dirs=state.dirs||{}
+      refresh()
+      statusLine(T('保存した設定を復元しました','Saved settings restored'))
+    }else idle()
+  }catch{
+    dirs={}
+    apply(defaults)
+    statusLine(T('設定を復元できないため初期値で起動しました。JSON取込も使えます。','Started with defaults. Saved settings unavailable. You can import JSON.'),true)
+  }finally{
+    clearTimeout(timer)
+    $('controls').disabled=false
+    $('boot').hidden=true
+    update()
+  }
 }
 init()
-
-
-
