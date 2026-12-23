@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-qNhKDu1Ylcb0w4BjjKuan8BWWIAdM2IbVCziPAe0K5Q='; style-src 'self' 'sha256-jfk7lFqRRS8D/xs7CWMHhDp8knms+rnKOxQR7xBPWPw='; worker-src blob:; media-src blob:; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-PfgfmCszfMgDsBRx3dFKenZczhS0xj9P+R33tRLZeFM='; style-src 'self' 'sha256-2p1eQDJ4VmzOnhMoJjwaIjw0355ROtRIVPryvMMK614='; worker-src blob:; media-src blob:; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>SL Audio Converter</title>
 <!-- style:begin -->
 <style>
@@ -13,7 +13,12 @@ nav,main{width:min(1140px,94%);margin:auto}
 header{border-bottom:1px solid var(--line)}
 nav,.intro,.row,strong,label{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 nav,.intro,.spread,label{justify-content:space-between}
-nav{height:68px}strong{font-size:19px;letter-spacing:-.5px}
+nav{min-height:68px;padding:8px 0}strong{font-size:19px;letter-spacing:-.5px}
+.nav-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.lang-switch{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:8px}
+.lang-switch button{border:0;border-radius:5px;background:transparent;padding:5px 8px}
+.lang-switch button.active{background:var(--lime);color:#11241d}
+.lang-switch button:hover:not(.active){background:#253239}
 a{color:var(--lime);text-underline-offset:4px}
 nav a{text-decoration:none;color:#e2eaef}
 .intro{padding:28px 0 22px}
@@ -58,7 +63,13 @@ dialog{max-width:min(650px,94vw);background:var(--panel);border:1px solid var(--
 <!-- style:end -->
 </head><body>
 <header><nav><strong><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#b7fa72"/><path d="M8 16v5m5-10v14m5-19v24m5-17v10m5-8v5" stroke="#10241f" stroke-width="2.6" stroke-linecap="round"/></svg> SL Audio Converter</strong>
-<a href="docs/index.html" target="_blank" rel="noopener">Manual ↗</a></nav></header>
+<div class="nav-actions">
+<a href="docs/index.html" target="_blank" rel="noopener" data-lang-link data-ja="マニュアル ↗">Manual ↗</a>
+<div class="lang-switch" role="group" aria-label="Language selection">
+<button type="button" data-lang-mode="auto">自動</button>
+<button type="button" data-lang-mode="ja" lang="ja">日本語</button>
+<button type="button" data-lang-mode="en" lang="en">English</button>
+</div></div></nav></header>
 <main>
 <p id="boot" role="alert">操作画面を準備中です。表示が続く場合は JavaScript が起動できていません。<br>Starting up. If this message persists, JavaScript could not start.</p>
 <div class="intro"><div><small>SECOND LIFE &nbsp; / &nbsp; WAV</small>
@@ -82,7 +93,7 @@ dialog{max-width:min(650px,94vw);background:var(--panel);border:1px solid var(--
 <p id="outputInfo"></p><button id="unset" hidden data-ja="指定を解除">Disconnect</button></section>
 </div>
 <section class="settings"><h2 data-ja="共通の変換設定">Batch settings</h2>
-<p class="spec">WAV　44.1 kHz　16 bit　Mono</p>
+<p class="spec" data-ja="WAV　44.1 kHz　16 bit　モノラル">WAV　44.1 kHz　16 bit　Mono</p>
 <label><span data-ja="分割の長さ">Clip length</span><select id="preset"><option value="5">5 s</option><option value="9.8">9.8 s</option><option value="10" data-ja="10 秒（標準）">10 s (default)</option><option value="15">15 s</option><option value="20">20 s</option><option value="25">25 s</option><option value="29.5">29.5 s</option><option value="29.99">29.99 s</option><option value="30">30 s</option><option value="" data-ja="自由入力">Custom</option></select></label>
 <label><span data-ja="秒数（5 ～ 30）">Seconds (5 – 30)</span><input id="seconds" type="number" min="5" max="30" step="0.01" required></label>
 <label><span data-ja="音圧を最適化">Optimize loudness</span><input id="normalize" type="checkbox"></label>
@@ -108,7 +119,7 @@ dialog{max-width:min(650px,94vw);background:var(--panel);border:1px solid var(--
 <dialog id="approval"><h2 data-ja="MIDI 代替音源の確認">Review MIDI substitutions</h2>
 <p data-ja="代替を許可する曲にチェックしてください。未選択の曲はスキップします。">Select tracks to allow the substitutions shown. Unchecked tracks will be skipped.</p>
 <div id="requests"></div><form method="dialog" class="row"><button value="cancel" data-ja="一括処理を中止">Cancel batch</button><button class="primary" value="ok" data-ja="選択した代替を許可して続行">Allow selected and continue</button></form></dialog>
-<footer>SL Audio Converter　/　v0.1.1　 ·　 SGM v2.01 © David Shan　 ·　 <a href="assets/soundfonts/NOTICE.md">Credits</a></footer>
+<footer>SL Audio Converter　/　v0.1.1　 ·　 SGM v2.01 © David Shan　 ·　 <a href="assets/soundfonts/NOTICE.md" data-ja="クレジット">Credits</a></footer>
 </main>
 <!-- bundle:begin -->
 <script>
@@ -531,20 +542,100 @@ function split(x,seconds,title){
 if(typeof module!=='undefined')module.exports={processTrack,wave,split}
 
 ;
+function setupLanguage() {
+  const key='sl_ac_lang_mode'
+  const modes=['auto','ja','en']
+  const buttons=document.querySelectorAll('[data-lang-mode]')
+  const links=Array.from(document.querySelectorAll('[data-lang-link]'),link=>[link,link.href])
+  const sections=document.querySelectorAll('[data-lang-section]')
+  const labels=new WeakMap()
+  let mode='auto'
+  let lang='en'
+
+  function paint(el) {
+    for(const [attribute,message] of labels.get(el)){
+      const value=Array.isArray(message)?message[lang==='ja'?0:1]:message
+      if(attribute)el.setAttribute(attribute,value)
+      else el.textContent=value
+    }
+  }
+
+  function text(el,message,attribute='') {
+    if(!labels.has(el)){
+      labels.set(el,new Map())
+      el.setAttribute('data-lang-label','')
+    }
+    labels.get(el).set(attribute,message)
+    paint(el)
+  }
+
+  function apply(next) {
+    mode=next
+    const preferences=navigator.languages?.length?navigator.languages:[navigator.language]
+    lang=mode==='auto'?(preferences.some(value=>/^ja/i.test(value))?'ja':'en'):mode
+    document.documentElement.lang=lang
+    for(const button of buttons){
+      const selected=button.dataset.langMode===mode
+      button.classList.toggle('active',selected)
+      button.setAttribute('aria-pressed',String(selected))
+    }
+    for(const section of sections)section.hidden=section.dataset.langSection!==lang
+    for(const [link,href] of links){
+      const target=new URL(href)
+      target.searchParams.set('lang',mode)
+      link.href=target.href
+    }
+    document.querySelectorAll('[data-lang-label]').forEach(paint)
+  }
+
+  let saved
+  try{saved=localStorage.getItem(key)}catch{}
+  const requested=new URLSearchParams(location.search).get('lang')
+  document.querySelectorAll('[data-ja]').forEach(el=>text(el,[el.dataset.ja,el.textContent]))
+  apply(modes.includes(requested)?requested:modes.includes(saved)?saved:'auto')
+
+  function updateAddress(next) {
+    // A file URL may have separate storage for each page. Carry the mode in links as well.
+    const url=new URL(location.href)
+    if(location.protocol==='file:')url.searchParams.set('lang',next)
+    else url.searchParams.delete('lang')
+    try{history.replaceState(history.state,'',url)}catch{}
+  }
+
+  for(const button of buttons)button.addEventListener('click',()=>{
+    const next=button.dataset.langMode
+    try{localStorage.setItem(key,next)}catch{}
+    updateAddress(next)
+    apply(next)
+  })
+
+  window.addEventListener('languagechange',()=>{if(mode==='auto')apply(mode)})
+  window.addEventListener('storage',event=>{
+    if(event.key!==key)return
+    const next=modes.includes(event.newValue)?event.newValue:'auto'
+    updateAddress(next)
+    apply(next)
+  })
+  return {text}
+}
+
+;
 'use strict'
 const $=id=>document.getElementById(id)
-const ja=/^ja/i.test(navigator.language),T=(j,e)=>ja?j:e
-document.documentElement.lang=ja?'ja':'en'
-if(ja)document.querySelectorAll('[data-ja]').forEach(n=>n.textContent=n.dataset.ja)
+const {text:localized}=setupLanguage()
+const message=(ja,en)=>[ja,en]
 const keys=Object.keys(defaults).filter(k=>$(k))
 let dirs={},cfg={...defaults},items=[],outputs=[],font=null,busy=false,controller,bankPromise
 const supported=name=>/\.(midi?|mp3|ogg|wav|flac|aac|m4a)$/i.test(name)
 const midi=f=>/\.midi?$/i.test(f.name)
-const statusLine=(s,bad=false)=>{$('status').textContent=s;$('status').className=bad?'error':''}
-const idle=()=>statusLine(T('音源を追加してください','Add music to begin'))
+const statusLine=(s,bad=false)=>{localized($('status'),s);$('status').className=bad?'error':''}
+const idle=()=>statusLine(message('音源を追加してください','Add music to begin'))
 function node(tag,parent,text=''){
   const n=document.createElement(tag)
-  n.textContent=text;parent.append(n);return n
+  if(Array.isArray(text))localized(n,text)
+  else n.textContent=text
+  parent.append(n)
+  return n
 }
 function button(parent,label,fn){
   const b=node('button',parent,label)
@@ -553,17 +644,17 @@ function button(parent,label,fn){
 }
 function problem(e){
   const errors={
-    SF2:T('SF2を読み込めません','Cannot load SF2'),
-    MIDI:T('MIDIを解析・演奏できません','Unable to parse or play MIDI'),
-    '1000':T('1000区間を超えます。分割秒数を増やしてください','Over 1,000 parts. Increase the segment length'),
-    ZIP32:T('ZIP上限を超えました。フォルダ保存を使用してください','ZIP limit reached. Use folder output'),
-    settings:T('設定値またはJSONが不正です','Invalid settings or JSON'),
-    audio:T('このブラウザで音声をデコードできません','Browser cannot decode this audio'),
-    access:T('フォルダの再選択または許可が必要です','Choose the folder again or grant access'),
-    name:T('出力名を半角英数字と _ で入力してください','Use ASCII letters, digits and underscores for output names'),
-    bank:T('同梱音源を読み込めません','Bundled bank unavailable')
+    SF2:message('SF2を読み込めません','Cannot load SF2'),
+    MIDI:message('MIDIを解析・演奏できません','Unable to parse or play MIDI'),
+    '1000':message('1000区間を超えます。分割秒数を増やしてください','Over 1,000 parts. Increase the segment length'),
+    ZIP32:message('ZIP上限を超えました。フォルダ保存を使用してください','ZIP limit reached. Use folder output'),
+    settings:message('設定値またはJSONが不正です','Invalid settings or JSON'),
+    audio:message('このブラウザで音声をデコードできません','Browser cannot decode this audio'),
+    access:message('フォルダの再選択または許可が必要です','Choose the folder again or grant access'),
+    name:message('出力名を半角英数字と _ で入力してください','Use ASCII letters, digits and underscores for output names'),
+    bank:message('同梱音源を読み込めません','Bundled bank unavailable')
   }
-  return errors[e.message]||T('処理に失敗しました ','Operation failed ')+e.name
+  return errors[e.message]||message('処理に失敗しました '+e.name,'Operation failed '+e.name)
 }
 async function guard(fn){
   try{await fn()}catch(e){if(e.name!=='AbortError')statusLine(problem(e),true)}
@@ -602,10 +693,11 @@ $('seconds').onchange=syncPreset
 function refresh(){
   syncPreset()
   $('custom').hidden=$('midi').value!=='sf2'
-  $('fontLabel').textContent=font?.name||(cfg.fontName?cfg.fontName+T('（再選択してください）',' (select again)'):'')
+  localized($('fontLabel'),font?.name||(cfg.fontName?message(cfg.fontName+'（再選択してください）',cfg.fontName+' (select again)'):''))
   $('sourceInfo').textContent=cfg.sourceFolder
   $('reload').hidden=!dirs.source
-  $('outputInfo').textContent=cfg.outputFolder?(cfg.outputFolder+(dirs.output?'':T('（要再選択）',' (reselect)'))):T('変換後、WAV または ZIP をダウンロード','Download WAV or ZIP after conversion')
+  const name=cfg.outputFolder
+  localized($('outputInfo'),name?(dirs.output?name:message(name+'（要再選択）',name+' (reselect)')):message('変換後、WAV または ZIP をダウンロード','Download WAV or ZIP after conversion'))
   $('unset').hidden=!cfg.outputFolder
   $('lufs').disabled=!$('normalize').checked
   $('peak').disabled=!$('protect').checked
@@ -633,7 +725,7 @@ bind('save',async()=>{
     dirs.settings=h
   }else download(blob,'settings.json')
   await remember()
-  statusLine(T('設定を保存しました','Settings saved'))
+  statusLine(message('設定を保存しました','Settings saved'))
 })
 bind('export',()=>download(jsonBlob(),'settings.json'))
 async function loadSettings(file,external){
@@ -643,7 +735,7 @@ async function loadSettings(file,external){
   else for(const k of ['source','output'])if(dirs[k]?.name!==v[k+'Folder'])delete dirs[k]
   font=null;$('sf2').value=''
   apply(v);await remember()
-  statusLine(T('設定を読み込みました','Settings loaded'))
+  statusLine(message('設定を読み込みました','Settings loaded'))
 }
 bind('load',async()=>{
   if(!dirs.settings)return $('json').click()
@@ -657,7 +749,7 @@ $('json').onchange=()=>guard(async()=>{
 })
 bind('reset',async()=>{
   dirs={};font=null;$('sf2').value='';apply(defaults);await remember()
-  statusLine(T('初期設定に戻しました','Defaults restored'))
+  statusLine(message('初期設定に戻しました','Defaults restored'))
 })
 $('sf2').onchange=()=>{font=$('sf2').files[0];cfg.fontName=font?.name||'';refresh()}
 for(const k of keys)$(k).addEventListener('change',refresh)
@@ -729,15 +821,17 @@ async function add(files){
     node('strong',root,f.name)
     const row=node('div',root);row.className='row'
     const title=node('input',row);title.value=roman(f.name)
-    title.placeholder=T('ローマ字を入力','Enter romanization')
-    title.setAttribute('aria-label',T('出力名','Output name'))
+    localized(title,message('ローマ字を入力','Enter romanization'),'placeholder')
+    localized(title,message('出力名','Output name'),'aria-label')
     const x={id,f,title,root};items.push(x);added++
-    button(row,T('変換前試聴','Preview'),()=>run([x],true))
-    button(row,'×',()=>{items=items.filter(i=>i!==x);release(root);root.remove();update()}).title=T('解除','Remove')
+    button(row,message('変換前試聴','Preview'),()=>run([x],true))
+    const remove=button(row,'×',()=>{items=items.filter(i=>i!==x);release(root);root.remove();update()})
+    localized(remove,message('解除','Remove'),'aria-label')
+    localized(remove,message('解除','Remove'),'title')
     x.player=node('div',root)
     update()
   }
-  statusLine(T('追加 '+added+' 曲　重複 '+skipped+' 曲',added+' added · '+skipped+' duplicates'))
+  statusLine(message('追加 '+added+' 曲　重複 '+skipped+' 曲',added+' added · '+skipped+' duplicates'))
 }
 function preview(root,x){
   release(root)
@@ -788,7 +882,7 @@ function requirements(events,bank,opt){
 async function preflight(list,opt,signal){
   const tracks=list.filter(x=>midi(x.f))
   if(!tracks.length)return {}
-  statusLine(T('MIDIの使用楽器を確認中','Checking MIDI instruments'))
+  statusLine(message('MIDIの使用楽器を確認中','Checking MIDI instruments'))
   let bank=null,gm=null
   if(opt.midi==='sf2'&&font){
     try{bank=soundfont(await font.arrayBuffer())}catch{}
@@ -856,14 +950,16 @@ function result(x,r,parts){
   node('h2',root,x.f.name)
   const fmt=a=>isFinite(a)?a.toFixed(2):'−∞'
   node('p',root,fmt(r.before)+' → '+fmt(r.after)+' LUFS　 |　 '+fmt(r.inPeak)+' → '+fmt(r.outPeak)+' dBTP')
-  node('small',root,T('変換後試聴','After conversion'))
+  node('small',root,message('変換後試聴','After conversion'))
   preview(node('div',root),r.out)
   const details=node('details',root)
-  node('summary',details,parts.length+T(' 区間',' parts')+' · '+(r.out.length/44100).toFixed(6)+' s')
+  const duration=' · '+(r.out.length/44100).toFixed(6)+' s'
+  node('summary',details,message(parts.length+' 区間'+duration,parts.length+' parts'+duration))
   for(const p of parts){
     const row=node('div',details);row.className='row spread'
     node('span',row,p.name)
-    node('span',row,(p.frames/44100).toFixed(6)+' s · '+p.frames+' samples')
+    const frames=(p.frames/44100).toFixed(6)+' s · '+p.frames
+    node('span',row,message(frames+' サンプル',frames+' samples'))
     button(row,'↓ WAV',()=>download(p.blob,p.name))
   }
   x.note=node('p',root)
@@ -875,16 +971,17 @@ function batchLinks(){
   const top=node('section',$('results'))
   $('results').prepend(top)
   const row=node('div',top);row.className='row spread'
-  node('h2',row,T('変換結果','Results'))
+  node('h2',row,message('変換結果','Results'))
   const files=outputs.flatMap(x=>x.parts)
   const timings=outputs.map(x=>[x.base,x.seconds,(x.parts.at(-1).frames/44100).toFixed(6)].join('|')).join('\n')
   button(row,'↓ SL_MUSIC_TIMING.txt',()=>download(new Blob([timings]),'SL_MUSIC_TIMING.txt'))
-  const zip=button(row,T('全曲を ZIP 保存','Save all as ZIP')+' ('+files.length+')',async()=>{
+  const count=' ('+files.length+')'
+  const zip=button(row,message('全曲を ZIP 保存'+count,'Save all as ZIP'+count),async()=>{
     zip.disabled=true
     try{download(await archive(files),'SL-Audio.zip')}finally{zip.disabled=false}
   })
   if(outputs.some(x=>x.parts.at(-1).frames<2205))
-    node('p',top,T('末尾が0.05秒未満の曲があります。プレーヤー用には分割秒数を変更してください。','A final clip is under 0.05 s. Adjust segment length for the player.'))
+    node('p',top,message('末尾が0.05秒未満の曲があります。プレーヤー用には分割秒数を変更してください。','A final clip is under 0.05 s. Adjust segment length for the player.'))
 }
 const known={fuyu_no_seiza:[5,15],hamachidori:[5,13],haru_no_umi_full:[1,3],moon:[2,5],sakura:[2,4],skifactory:[3,7],wind:[2,5]}
 async function run(selection,previewOnly=false){
@@ -914,31 +1011,32 @@ async function run(selection,previewOnly=false){
       const step=p=>{progress.value=(i+p)/list.length}
       const report=(s,bad=false)=>{
         if(previewOnly)statusLine(s,bad)
-        else node('p',$('results'),f.name+' · '+s).className=bad?'error':''
+        else node('p',$('results'),s.map(value=>f.name+' · '+value)).className=bad?'error':''
       }
       signal.throwIfAborted()
       try{
         if(x.error)throw x.error
-        if(x.skipped){skip++;report(T('代替未許可・スキップ','Substitution declined · skipped'));continue}
+        if(x.skipped){skip++;report(message('代替未許可・スキップ','Substitution declined · skipped'));continue}
         let base=(opt.prefix?opt.prefix+'_':'')+x.title.value.trim()
         if(opt.lower)base=base.toLowerCase()
         if(!previewOnly&&(!x.title.value.trim()||!/^[a-z0-9_]+$/i.test(base)))throw Error('name')
-        statusLine((i+1)+' / '+list.length+'　'+f.name+'　'+T('読込中','Reading'))
+        const position=(i+1)+' / '+list.length+'　'+f.name+'　'
+        statusLine(message(position+'読込中',position+'Reading'))
         const msg=midi(f)?{buffer:await f.arrayBuffer(),bank,piano:opt.midi==='piano',fallback:x.accept?.checked?gm:null}:{input:await decode(f)}
         signal.throwIfAborted()
         step(.1)
-        statusLine(f.name+'　'+T('処理中','Processing'))
+        statusLine(message(f.name+'　処理中',f.name+'　Processing'))
         const r=await job({...msg,opt,preview:previewOnly},signal,p=>step(.1+p*.8))
         if(previewOnly){
-          preview(x.player,r.out);statusLine(T('試聴できます','Preview ready'));continue
+          preview(x.player,r.out);statusLine(message('試聴できます','Preview ready'));continue
         }
         const count=Math.ceil(r.out.length/Math.round(opt.seconds*44100))
         if(Object.hasOwn(known,base)&&known[base].includes(count)){
           base+='_sl'
-          report(T('既存プレーヤーの固定設定を避けるため出力名を変更しました ','Renamed to avoid fixed player timings ')+base)
+          report(message('既存プレーヤーの固定設定を避けるため出力名を変更しました '+base,'Renamed to avoid fixed player timings '+base))
         }
         if(used.has(base.toLowerCase())){
-          if(opt.skip){skip++;report(T('同名の曲があるためスキップ','Existing title skipped'));continue}
+          if(opt.skip){skip++;report(message('同名の曲があるためスキップ','Existing title skipped'));continue}
           let suffix=2
           while(used.has((base+'_'+suffix).toLowerCase()))suffix++
           base+='_'+suffix
@@ -951,14 +1049,15 @@ async function run(selection,previewOnly=false){
           let n=0
           for(const part of parts){
             signal.throwIfAborted()
-            statusLine(T('保存中 ','Writing ')+part.name)
+            statusLine(message('保存中 '+part.name,'Writing '+part.name))
             try{await dest.getFileHandle(part.name);throw Error('exists')}
             catch(e){if(e.name!=='NotFoundError')throw e}
             const handle=await dest.getFileHandle(part.name,{create:true})
             if((await handle.getFile()).size)throw Error('exists')
             await writeFile(handle,part.blob)
             n++;saved++;step(.9+.1*n/parts.length)
-            x.note.textContent=T('保存済み ','Saved ')+n+' / '+parts.length
+            const written=n+' / '+parts.length
+            localized(x.note,message('保存済み '+written,'Saved '+written))
           }
         }
         ok++
@@ -967,10 +1066,14 @@ async function run(selection,previewOnly=false){
         errors++;report(problem(e),true)
       }finally{step(1)}
     }
-    if(!previewOnly)statusLine(T('完了 '+ok+' 曲　スキップ '+skip+' 曲　エラー '+errors+' 曲',ok+' completed · '+skip+' skipped · '+errors+' errors')+(dest?T('　保存済み ',' · saved ')+saved+' WAV':''),!!errors)
+    if(!previewOnly){
+      const ja='完了 '+ok+' 曲　スキップ '+skip+' 曲　エラー '+errors+' 曲'+(dest?'　保存済み '+saved+' WAV':'')
+      const en=ok+' completed · '+skip+' skipped · '+errors+' errors'+(dest?' · saved '+saved+' WAV':'')
+      statusLine(message(ja,en),!!errors)
+    }
   }catch(e){
     if(e.name!=='AbortError')throw e
-    statusLine(T('中止しました。保存済み ','Stopped. Saved ')+saved+' WAV')
+    statusLine(message('中止しました。保存済み '+saved+' WAV','Stopped. Saved '+saved+' WAV'))
   }finally{
     if(started&&outputs.length)batchLinks()
     lock(false)
@@ -992,12 +1095,12 @@ async function init(){
       apply(state.cfg)
       dirs=state.dirs||{}
       refresh()
-      statusLine(T('保存した設定を復元しました','Saved settings restored'))
+      statusLine(message('保存した設定を復元しました','Saved settings restored'))
     }else idle()
   }catch{
     dirs={}
     apply(defaults)
-    statusLine(T('設定を復元できないため初期値で起動しました。JSON取込も使えます。','Started with defaults. Saved settings unavailable. You can import JSON.'),true)
+    statusLine(message('設定を復元できないため初期値で起動しました。JSON取込も使えます。','Started with defaults. Saved settings unavailable. You can import JSON.'),true)
   }finally{
     clearTimeout(timer)
     $('controls').disabled=false

@@ -12,7 +12,7 @@ function embed(id,tag,content){
   html=html.replace(new RegExp(tag+"-src 'self'(?: 'sha256-[^']+')?"),()=>tag+"-src 'self' 'sha256-"+hash+"'")
 }
 embed('style','style',read('css/style.css'))
-const js=['defaults','readings','files','font','midi','dsp','app'].map(name=>read('js/'+name+'.js')).join('\n;\n')
+const js=['defaults','readings','files','font','midi','dsp','language','app'].map(name=>read('js/'+name+'.js')).join('\n;\n')
 embed('bundle','script',"'use strict';\n"+js)
 if(process.argv.includes('--check')){
   if(html!==read('index.html'))throw Error('Run node tests/build-page.cjs')

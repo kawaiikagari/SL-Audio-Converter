@@ -1,7 +1,7 @@
 # SL-Audio-Converter
 Second Life Audio Converter, Loudness Optimizer and Splitter
 
-Open **index.html** directly in Chrome or Edge, or serve this tree from the root of GitHub Pages. No build, sign-in or external audio service is required. See [日本語](docs/ja.html) / [English](docs/en.html) and [development history](CHANGELOG.md).
+Open **index.html** directly in Chrome or Edge, or serve this tree from the root of GitHub Pages. No build, sign-in or external audio service is required. See the [日英マニュアル / bilingual manual](docs/index.html) and [development history](CHANGELOG.md).
 
 標準は10秒。全曲共通の分割長を5～30秒（0.01秒単位）で変更できます。出力は44.1 kHz、16 bit、モノラルPCM。旧来のプレーヤー例は [Music Player](https://community.secondlife.com/forums/topic/497439-cd-script/) と [Programmable Song Player](https://wiki.secondlife.com/wiki/User:Fred_Gandt/Scripts)。[SLの上限](https://wiki.secondlife.com/wiki/Limits) とプレーヤー側の設定は別です。
 

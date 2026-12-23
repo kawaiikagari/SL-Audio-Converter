@@ -1,17 +1,19 @@
 'use strict'
 const $=id=>document.getElementById(id)
-const ja=/^ja/i.test(navigator.language),T=(j,e)=>ja?j:e
-document.documentElement.lang=ja?'ja':'en'
-if(ja)document.querySelectorAll('[data-ja]').forEach(n=>n.textContent=n.dataset.ja)
+const {text:localized}=setupLanguage()
+const message=(ja,en)=>[ja,en]
 const keys=Object.keys(defaults).filter(k=>$(k))
 let dirs={},cfg={...defaults},items=[],outputs=[],font=null,busy=false,controller,bankPromise
 const supported=name=>/\.(midi?|mp3|ogg|wav|flac|aac|m4a)$/i.test(name)
 const midi=f=>/\.midi?$/i.test(f.name)
-const statusLine=(s,bad=false)=>{$('status').textContent=s;$('status').className=bad?'error':''}
-const idle=()=>statusLine(T('音源を追加してください','Add music to begin'))
+const statusLine=(s,bad=false)=>{localized($('status'),s);$('status').className=bad?'error':''}
+const idle=()=>statusLine(message('音源を追加してください','Add music to begin'))
 function node(tag,parent,text=''){
   const n=document.createElement(tag)
-  n.textContent=text;parent.append(n);return n
+  if(Array.isArray(text))localized(n,text)
+  else n.textContent=text
+  parent.append(n)
+  return n
 }
 function button(parent,label,fn){
   const b=node('button',parent,label)
@@ -20,17 +22,17 @@ function button(parent,label,fn){
 }
 function problem(e){
   const errors={
-    SF2:T('SF2を読み込めません','Cannot load SF2'),
-    MIDI:T('MIDIを解析・演奏できません','Unable to parse or play MIDI'),
-    '1000':T('1000区間を超えます。分割秒数を増やしてください','Over 1,000 parts. Increase the segment length'),
-    ZIP32:T('ZIP上限を超えました。フォルダ保存を使用してください','ZIP limit reached. Use folder output'),
-    settings:T('設定値またはJSONが不正です','Invalid settings or JSON'),
-    audio:T('このブラウザで音声をデコードできません','Browser cannot decode this audio'),
-    access:T('フォルダの再選択または許可が必要です','Choose the folder again or grant access'),
-    name:T('出力名を半角英数字と _ で入力してください','Use ASCII letters, digits and underscores for output names'),
-    bank:T('同梱音源を読み込めません','Bundled bank unavailable')
+    SF2:message('SF2を読み込めません','Cannot load SF2'),
+    MIDI:message('MIDIを解析・演奏できません','Unable to parse or play MIDI'),
+    '1000':message('1000区間を超えます。分割秒数を増やしてください','Over 1,000 parts. Increase the segment length'),
+    ZIP32:message('ZIP上限を超えました。フォルダ保存を使用してください','ZIP limit reached. Use folder output'),
+    settings:message('設定値またはJSONが不正です','Invalid settings or JSON'),
+    audio:message('このブラウザで音声をデコードできません','Browser cannot decode this audio'),
+    access:message('フォルダの再選択または許可が必要です','Choose the folder again or grant access'),
+    name:message('出力名を半角英数字と _ で入力してください','Use ASCII letters, digits and underscores for output names'),
+    bank:message('同梱音源を読み込めません','Bundled bank unavailable')
   }
-  return errors[e.message]||T('処理に失敗しました ','Operation failed ')+e.name
+  return errors[e.message]||message('処理に失敗しました '+e.name,'Operation failed '+e.name)
 }
 async function guard(fn){
   try{await fn()}catch(e){if(e.name!=='AbortError')statusLine(problem(e),true)}
@@ -69,10 +71,11 @@ $('seconds').onchange=syncPreset
 function refresh(){
   syncPreset()
   $('custom').hidden=$('midi').value!=='sf2'
-  $('fontLabel').textContent=font?.name||(cfg.fontName?cfg.fontName+T('（再選択してください）',' (select again)'):'')
+  localized($('fontLabel'),font?.name||(cfg.fontName?message(cfg.fontName+'（再選択してください）',cfg.fontName+' (select again)'):''))
   $('sourceInfo').textContent=cfg.sourceFolder
   $('reload').hidden=!dirs.source
-  $('outputInfo').textContent=cfg.outputFolder?(cfg.outputFolder+(dirs.output?'':T('（要再選択）',' (reselect)'))):T('変換後、WAV または ZIP をダウンロード','Download WAV or ZIP after conversion')
+  const name=cfg.outputFolder
+  localized($('outputInfo'),name?(dirs.output?name:message(name+'（要再選択）',name+' (reselect)')):message('変換後、WAV または ZIP をダウンロード','Download WAV or ZIP after conversion'))
   $('unset').hidden=!cfg.outputFolder
   $('lufs').disabled=!$('normalize').checked
   $('peak').disabled=!$('protect').checked
@@ -100,7 +103,7 @@ bind('save',async()=>{
     dirs.settings=h
   }else download(blob,'settings.json')
   await remember()
-  statusLine(T('設定を保存しました','Settings saved'))
+  statusLine(message('設定を保存しました','Settings saved'))
 })
 bind('export',()=>download(jsonBlob(),'settings.json'))
 async function loadSettings(file,external){
@@ -110,7 +113,7 @@ async function loadSettings(file,external){
   else for(const k of ['source','output'])if(dirs[k]?.name!==v[k+'Folder'])delete dirs[k]
   font=null;$('sf2').value=''
   apply(v);await remember()
-  statusLine(T('設定を読み込みました','Settings loaded'))
+  statusLine(message('設定を読み込みました','Settings loaded'))
 }
 bind('load',async()=>{
   if(!dirs.settings)return $('json').click()
@@ -124,7 +127,7 @@ $('json').onchange=()=>guard(async()=>{
 })
 bind('reset',async()=>{
   dirs={};font=null;$('sf2').value='';apply(defaults);await remember()
-  statusLine(T('初期設定に戻しました','Defaults restored'))
+  statusLine(message('初期設定に戻しました','Defaults restored'))
 })
 $('sf2').onchange=()=>{font=$('sf2').files[0];cfg.fontName=font?.name||'';refresh()}
 for(const k of keys)$(k).addEventListener('change',refresh)
@@ -196,15 +199,17 @@ async function add(files){
     node('strong',root,f.name)
     const row=node('div',root);row.className='row'
     const title=node('input',row);title.value=roman(f.name)
-    title.placeholder=T('ローマ字を入力','Enter romanization')
-    title.setAttribute('aria-label',T('出力名','Output name'))
+    localized(title,message('ローマ字を入力','Enter romanization'),'placeholder')
+    localized(title,message('出力名','Output name'),'aria-label')
     const x={id,f,title,root};items.push(x);added++
-    button(row,T('変換前試聴','Preview'),()=>run([x],true))
-    button(row,'×',()=>{items=items.filter(i=>i!==x);release(root);root.remove();update()}).title=T('解除','Remove')
+    button(row,message('変換前試聴','Preview'),()=>run([x],true))
+    const remove=button(row,'×',()=>{items=items.filter(i=>i!==x);release(root);root.remove();update()})
+    localized(remove,message('解除','Remove'),'aria-label')
+    localized(remove,message('解除','Remove'),'title')
     x.player=node('div',root)
     update()
   }
-  statusLine(T('追加 '+added+' 曲　重複 '+skipped+' 曲',added+' added · '+skipped+' duplicates'))
+  statusLine(message('追加 '+added+' 曲　重複 '+skipped+' 曲',added+' added · '+skipped+' duplicates'))
 }
 function preview(root,x){
   release(root)
@@ -255,7 +260,7 @@ function requirements(events,bank,opt){
 async function preflight(list,opt,signal){
   const tracks=list.filter(x=>midi(x.f))
   if(!tracks.length)return {}
-  statusLine(T('MIDIの使用楽器を確認中','Checking MIDI instruments'))
+  statusLine(message('MIDIの使用楽器を確認中','Checking MIDI instruments'))
   let bank=null,gm=null
   if(opt.midi==='sf2'&&font){
     try{bank=soundfont(await font.arrayBuffer())}catch{}
@@ -323,14 +328,16 @@ function result(x,r,parts){
   node('h2',root,x.f.name)
   const fmt=a=>isFinite(a)?a.toFixed(2):'−∞'
   node('p',root,fmt(r.before)+' → '+fmt(r.after)+' LUFS　 |　 '+fmt(r.inPeak)+' → '+fmt(r.outPeak)+' dBTP')
-  node('small',root,T('変換後試聴','After conversion'))
+  node('small',root,message('変換後試聴','After conversion'))
   preview(node('div',root),r.out)
   const details=node('details',root)
-  node('summary',details,parts.length+T(' 区間',' parts')+' · '+(r.out.length/44100).toFixed(6)+' s')
+  const duration=' · '+(r.out.length/44100).toFixed(6)+' s'
+  node('summary',details,message(parts.length+' 区間'+duration,parts.length+' parts'+duration))
   for(const p of parts){
     const row=node('div',details);row.className='row spread'
     node('span',row,p.name)
-    node('span',row,(p.frames/44100).toFixed(6)+' s · '+p.frames+' samples')
+    const frames=(p.frames/44100).toFixed(6)+' s · '+p.frames
+    node('span',row,message(frames+' サンプル',frames+' samples'))
     button(row,'↓ WAV',()=>download(p.blob,p.name))
   }
   x.note=node('p',root)
@@ -342,16 +349,17 @@ function batchLinks(){
   const top=node('section',$('results'))
   $('results').prepend(top)
   const row=node('div',top);row.className='row spread'
-  node('h2',row,T('変換結果','Results'))
+  node('h2',row,message('変換結果','Results'))
   const files=outputs.flatMap(x=>x.parts)
   const timings=outputs.map(x=>[x.base,x.seconds,(x.parts.at(-1).frames/44100).toFixed(6)].join('|')).join('\n')
   button(row,'↓ SL_MUSIC_TIMING.txt',()=>download(new Blob([timings]),'SL_MUSIC_TIMING.txt'))
-  const zip=button(row,T('全曲を ZIP 保存','Save all as ZIP')+' ('+files.length+')',async()=>{
+  const count=' ('+files.length+')'
+  const zip=button(row,message('全曲を ZIP 保存'+count,'Save all as ZIP'+count),async()=>{
     zip.disabled=true
     try{download(await archive(files),'SL-Audio.zip')}finally{zip.disabled=false}
   })
   if(outputs.some(x=>x.parts.at(-1).frames<2205))
-    node('p',top,T('末尾が0.05秒未満の曲があります。プレーヤー用には分割秒数を変更してください。','A final clip is under 0.05 s. Adjust segment length for the player.'))
+    node('p',top,message('末尾が0.05秒未満の曲があります。プレーヤー用には分割秒数を変更してください。','A final clip is under 0.05 s. Adjust segment length for the player.'))
 }
 const known={fuyu_no_seiza:[5,15],hamachidori:[5,13],haru_no_umi_full:[1,3],moon:[2,5],sakura:[2,4],skifactory:[3,7],wind:[2,5]}
 async function run(selection,previewOnly=false){
@@ -381,31 +389,32 @@ async function run(selection,previewOnly=false){
       const step=p=>{progress.value=(i+p)/list.length}
       const report=(s,bad=false)=>{
         if(previewOnly)statusLine(s,bad)
-        else node('p',$('results'),f.name+' · '+s).className=bad?'error':''
+        else node('p',$('results'),s.map(value=>f.name+' · '+value)).className=bad?'error':''
       }
       signal.throwIfAborted()
       try{
         if(x.error)throw x.error
-        if(x.skipped){skip++;report(T('代替未許可・スキップ','Substitution declined · skipped'));continue}
+        if(x.skipped){skip++;report(message('代替未許可・スキップ','Substitution declined · skipped'));continue}
         let base=(opt.prefix?opt.prefix+'_':'')+x.title.value.trim()
         if(opt.lower)base=base.toLowerCase()
         if(!previewOnly&&(!x.title.value.trim()||!/^[a-z0-9_]+$/i.test(base)))throw Error('name')
-        statusLine((i+1)+' / '+list.length+'　'+f.name+'　'+T('読込中','Reading'))
+        const position=(i+1)+' / '+list.length+'　'+f.name+'　'
+        statusLine(message(position+'読込中',position+'Reading'))
         const msg=midi(f)?{buffer:await f.arrayBuffer(),bank,piano:opt.midi==='piano',fallback:x.accept?.checked?gm:null}:{input:await decode(f)}
         signal.throwIfAborted()
         step(.1)
-        statusLine(f.name+'　'+T('処理中','Processing'))
+        statusLine(message(f.name+'　処理中',f.name+'　Processing'))
         const r=await job({...msg,opt,preview:previewOnly},signal,p=>step(.1+p*.8))
         if(previewOnly){
-          preview(x.player,r.out);statusLine(T('試聴できます','Preview ready'));continue
+          preview(x.player,r.out);statusLine(message('試聴できます','Preview ready'));continue
         }
         const count=Math.ceil(r.out.length/Math.round(opt.seconds*44100))
         if(Object.hasOwn(known,base)&&known[base].includes(count)){
           base+='_sl'
-          report(T('既存プレーヤーの固定設定を避けるため出力名を変更しました ','Renamed to avoid fixed player timings ')+base)
+          report(message('既存プレーヤーの固定設定を避けるため出力名を変更しました '+base,'Renamed to avoid fixed player timings '+base))
         }
         if(used.has(base.toLowerCase())){
-          if(opt.skip){skip++;report(T('同名の曲があるためスキップ','Existing title skipped'));continue}
+          if(opt.skip){skip++;report(message('同名の曲があるためスキップ','Existing title skipped'));continue}
           let suffix=2
           while(used.has((base+'_'+suffix).toLowerCase()))suffix++
           base+='_'+suffix
@@ -418,14 +427,15 @@ async function run(selection,previewOnly=false){
           let n=0
           for(const part of parts){
             signal.throwIfAborted()
-            statusLine(T('保存中 ','Writing ')+part.name)
+            statusLine(message('保存中 '+part.name,'Writing '+part.name))
             try{await dest.getFileHandle(part.name);throw Error('exists')}
             catch(e){if(e.name!=='NotFoundError')throw e}
             const handle=await dest.getFileHandle(part.name,{create:true})
             if((await handle.getFile()).size)throw Error('exists')
             await writeFile(handle,part.blob)
             n++;saved++;step(.9+.1*n/parts.length)
-            x.note.textContent=T('保存済み ','Saved ')+n+' / '+parts.length
+            const written=n+' / '+parts.length
+            localized(x.note,message('保存済み '+written,'Saved '+written))
           }
         }
         ok++
@@ -434,10 +444,14 @@ async function run(selection,previewOnly=false){
         errors++;report(problem(e),true)
       }finally{step(1)}
     }
-    if(!previewOnly)statusLine(T('完了 '+ok+' 曲　スキップ '+skip+' 曲　エラー '+errors+' 曲',ok+' completed · '+skip+' skipped · '+errors+' errors')+(dest?T('　保存済み ',' · saved ')+saved+' WAV':''),!!errors)
+    if(!previewOnly){
+      const ja='完了 '+ok+' 曲　スキップ '+skip+' 曲　エラー '+errors+' 曲'+(dest?'　保存済み '+saved+' WAV':'')
+      const en=ok+' completed · '+skip+' skipped · '+errors+' errors'+(dest?' · saved '+saved+' WAV':'')
+      statusLine(message(ja,en),!!errors)
+    }
   }catch(e){
     if(e.name!=='AbortError')throw e
-    statusLine(T('中止しました。保存済み ','Stopped. Saved ')+saved+' WAV')
+    statusLine(message('中止しました。保存済み '+saved+' WAV','Stopped. Saved '+saved+' WAV'))
   }finally{
     if(started&&outputs.length)batchLinks()
     lock(false)
@@ -459,12 +473,12 @@ async function init(){
       apply(state.cfg)
       dirs=state.dirs||{}
       refresh()
-      statusLine(T('保存した設定を復元しました','Saved settings restored'))
+      statusLine(message('保存した設定を復元しました','Saved settings restored'))
     }else idle()
   }catch{
     dirs={}
     apply(defaults)
-    statusLine(T('設定を復元できないため初期値で起動しました。JSON取込も使えます。','Started with defaults. Saved settings unavailable. You can import JSON.'),true)
+    statusLine(message('設定を復元できないため初期値で起動しました。JSON取込も使えます。','Started with defaults. Saved settings unavailable. You can import JSON.'),true)
   }finally{
     clearTimeout(timer)
     $('controls').disabled=false

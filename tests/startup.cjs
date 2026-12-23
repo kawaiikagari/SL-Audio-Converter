@@ -1,6 +1,7 @@
 const {chromium}=require('playwright')
 const assert=require('node:assert/strict')
 const fs=require('node:fs')
+const {pathToFileURL}=require('node:url')
 ;(async()=>{
   const b=await chromium.launch({channel:'chrome'})
   try{
@@ -45,6 +46,40 @@ const fs=require('node:fs')
       console.log('PASS',locale,'offline startup, settings, both file pickers, seconds')
       await p.close()
     }
+
+    const context=await b.newContext({locale:'en-US'})
+    const app=await context.newPage()
+    const base=pathToFileURL(process.cwd()+'/')
+    await app.goto(new URL('index.html',base).href)
+    await app.waitForSelector('#controls:enabled')
+    assert.equal(await app.locator('html').getAttribute('lang'),'en')
+    await app.fill('#seconds','12.34')
+    await app.setInputFiles('#files',{name:'music.wav',mimeType:'audio/wav',buffer:Buffer.from('test')})
+    await app.waitForSelector('.track')
+    await app.locator('.track input').fill('edited_title')
+    await app.click('[data-lang-mode=ja]')
+    assert.equal(await app.locator('html').getAttribute('lang'),'ja')
+    assert.equal(await app.locator('.track input').getAttribute('aria-label'),'出力名')
+    assert.match(await app.innerText('#status'),/追加 1 曲/)
+    assert.equal(await app.inputValue('#seconds'),'12.34')
+    assert.equal(await app.inputValue('.track input'),'edited_title')
+
+    const [manual]=await Promise.all([app.waitForEvent('popup'),app.click('[data-lang-link]')])
+    await manual.waitForSelector('[data-lang-section=ja]:visible')
+    await manual.click('[data-lang-mode=en]')
+    await manual.waitForSelector('[data-lang-section=en]:visible')
+    await manual.reload()
+    await manual.waitForSelector('[data-lang-mode=en][aria-pressed=true]')
+    await manual.click('[data-lang-link]')
+    await manual.waitForSelector('#controls:enabled')
+    assert.equal(await manual.locator('html').getAttribute('lang'),'en')
+    await manual.click('[data-lang-mode=auto]')
+    assert.equal(await manual.locator('[data-lang-mode=auto]').getAttribute('aria-pressed'),'true')
+
+    await manual.goto(new URL('docs/ja.html',base).href)
+    await manual.waitForSelector('[data-lang-section=ja]:visible')
+    await context.close()
+    console.log('PASS language switching, queue preservation, app/manual links and legacy URL')
   }finally{await b.close()}
 })()
 
