@@ -80,6 +80,21 @@ const {pathToFileURL}=require('node:url')
     await manual.waitForSelector('[data-lang-section=ja]:visible')
     await context.close()
     console.log('PASS language switching, queue preservation, app/manual links and legacy URL')
+    for(const [languages,expected] of [[['en-US','ja-JP'],'en'],[['ja-JP','en-US'],'ja'],[['fr-FR','ja-JP'],'en']]){
+      const automatic=await b.newContext({locale:languages[0]})
+      await automatic.addInitScript(languages=>{
+        Object.defineProperty(navigator,'languages',{get:()=>languages})
+      },languages)
+      const p=await automatic.newPage()
+      await p.goto(new URL('index.html',base).href)
+      await p.waitForSelector('#controls:enabled')
+      assert.equal(await p.getAttribute('html','lang'),expected)
+      await p.goto(new URL('docs/index.html',base).href)
+      await p.waitForSelector('[data-lang-section='+expected+']:visible')
+      assert.equal(await p.getAttribute('html','lang'),expected)
+      await automatic.close()
+    }
+    console.log('PASS first preferred language and English fallback in app and manual')
   }finally{await b.close()}
 })()
 

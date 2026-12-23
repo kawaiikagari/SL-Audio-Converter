@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-PfgfmCszfMgDsBRx3dFKenZczhS0xj9P+R33tRLZeFM='; style-src 'self' 'sha256-2p1eQDJ4VmzOnhMoJjwaIjw0355ROtRIVPryvMMK614='; worker-src blob:; media-src blob:; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-u71agU5KTsEXv2OV6Flf+GYN1Wm2cJWsWQuNbD+cvGw='; style-src 'self' 'sha256-2p1eQDJ4VmzOnhMoJjwaIjw0355ROtRIVPryvMMK614='; worker-src blob:; media-src blob:; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>SL Audio Converter</title>
 <!-- style:begin -->
 <style>
@@ -66,7 +66,7 @@ dialog{max-width:min(650px,94vw);background:var(--panel);border:1px solid var(--
 <div class="nav-actions">
 <a href="docs/index.html" target="_blank" rel="noopener" data-lang-link data-ja="マニュアル ↗">Manual ↗</a>
 <div class="lang-switch" role="group" aria-label="Language selection">
-<button type="button" data-lang-mode="auto">自動</button>
+<button type="button" data-lang-mode="auto" data-ja="自動">Auto</button>
 <button type="button" data-lang-mode="ja" lang="ja">日本語</button>
 <button type="button" data-lang-mode="en" lang="en">English</button>
 </div></div></nav></header>
@@ -93,7 +93,9 @@ dialog{max-width:min(650px,94vw);background:var(--panel);border:1px solid var(--
 <p id="outputInfo"></p><button id="unset" hidden data-ja="指定を解除">Disconnect</button></section>
 </div>
 <section class="settings"><h2 data-ja="共通の変換設定">Batch settings</h2>
-<p class="spec" data-ja="WAV　44.1 kHz　16 bit　モノラル">WAV　44.1 kHz　16 bit　Mono</p>
+<p class="spec">WAV　44.1 kHz　16 bit　PCM</p>
+<label><span data-ja="モノラルに変換">Convert to mono</span><input id="mono" type="checkbox" aria-describedby="channelHelp"></label>
+<p id="channelHelp" data-ja="通常は元の左右チャンネルを維持します。チェックすると左右をミックスします。元がモノラルの音源とMIDI演奏は1チャンネルです。">Preserve source channels by default. Check to mix left and right. Mono sources and MIDI synthesis have one channel.</p>
 <label><span data-ja="分割の長さ">Clip length</span><select id="preset"><option value="5">5 s</option><option value="9.8">9.8 s</option><option value="10" data-ja="10 秒（標準）">10 s (default)</option><option value="15">15 s</option><option value="20">20 s</option><option value="25">25 s</option><option value="29.5">29.5 s</option><option value="29.99">29.99 s</option><option value="30">30 s</option><option value="" data-ja="自由入力">Custom</option></select></label>
 <label><span data-ja="秒数（5 ～ 30）">Seconds (5 – 30)</span><input id="seconds" type="number" min="5" max="30" step="0.01" required></label>
 <label><span data-ja="音圧を最適化">Optimize loudness</span><input id="normalize" type="checkbox"></label>
@@ -119,13 +121,14 @@ dialog{max-width:min(650px,94vw);background:var(--panel);border:1px solid var(--
 <dialog id="approval"><h2 data-ja="MIDI 代替音源の確認">Review MIDI substitutions</h2>
 <p data-ja="代替を許可する曲にチェックしてください。未選択の曲はスキップします。">Select tracks to allow the substitutions shown. Unchecked tracks will be skipped.</p>
 <div id="requests"></div><form method="dialog" class="row"><button value="cancel" data-ja="一括処理を中止">Cancel batch</button><button class="primary" value="ok" data-ja="選択した代替を許可して続行">Allow selected and continue</button></form></dialog>
-<footer>SL Audio Converter　/　v0.1.1　 ·　 SGM v2.01 © David Shan　 ·　 <a href="assets/soundfonts/NOTICE.md" data-ja="クレジット">Credits</a></footer>
+<footer>SL Audio Converter　/　v0.1.2　 ·　 SGM v2.01 © David Shan　 ·　 <a href="assets/soundfonts/NOTICE.md" data-ja="クレジット">Credits</a></footer>
 </main>
 <!-- bundle:begin -->
 <script>
 'use strict';
 const defaults={
   "seconds": 10,
+  "mono": false,
   "normalize": true,
   "lufs": -14,
   "peak": -1,
@@ -427,19 +430,24 @@ function renderMidi(buffer,bank,piano,fallback){
 ;
 function processTrack(input,opt,progress=()=>{}){
   const rate=44100,db=x=>20*Math.log10(x),linear=x=>10**(x/20)
+  const channels=Array.isArray(input)?input:[input],length=channels[0].length
   // BS.1770 K weighting, 44.1 kHz. Blocks overlap by 75 percent.
   function loud(x){
     const power=[]
+    let tail=0
+    for(const channel of x){
     let x1=0,x2=0,y1=0,y2=0,z1=0,z2=0,sum=0
-    for(let i=0;i<x.length;i++){
-      const a=x[i]
+    for(let i=0;i<length;i++){
+      const a=channel[i]
       const y=1.53084123005*a-2.65097999515*x1+1.16907907992*x2+1.66365511326*y1-.71259542807*y2
       const z=y-2*y1+y2+1.98916967363*z1-.98919903579*z2
       x2=x1;x1=a;y2=y1;y1=y;z2=z1;z1=z
       sum+=z*z
-      if((i+1)%4410===0){power.push(sum);sum=0}
+      if((i+1)%4410===0){const block=(i+1)/4410-1;power[block]=(power[block]||0)+sum;sum=0}
     }
-    if(power.length<4)return -.691+10*Math.log10((power.reduce((a,b)=>a+b,0)+sum)/x.length)
+    tail+=sum
+    }
+    if(power.length<4)return -.691+10*Math.log10((power.reduce((a,b)=>a+b,0)+tail)/length)
     const blocks=[]
     for(let i=3;i<power.length;i++){
       const m=(power[i-3]+power[i-2]+power[i-1]+power[i])/17640
@@ -473,69 +481,76 @@ function processTrack(input,opt,progress=()=>{}){
     }
     return max
   }
-  const before=loud(input),tp=peak(input)
+  const channelPeak=x=>Math.max(...x.map(peak))
+  const before=loud(channels),tp=channelPeak(channels)
   if(!isFinite(tp))throw Error('PCM')
   progress(.32)
   const target=opt.lufs,ceiling=linear(opt.peak-.08)
   const normalize=opt.normalize&&isFinite(before)
-  const out=input.slice()
+  const out=channels.map(c=>c.slice())
   if(normalize){
     const gain=linear(Math.min(48,target-before))
     let envelope=0
-    for(let i=0;i<out.length;i++){
-      const a=input[i]*gain,m=Math.abs(a)
+    for(let i=0;i<length;i++){
+      let m=0
+      for(const c of channels)m=Math.max(m,Math.abs(c[i]*gain))
       envelope+=(m-envelope)*(m>envelope?.0045:.00023)
-      out[i]=a*(envelope>.48?(.48/envelope)**.5:1)
+      const linkedGain=gain*(envelope>.48?(.48/envelope)**.5:1)
+      for(let c=0;c<out.length;c++)out[c][i]=channels[c][i]*linkedGain
     }
   }
-  const initial=out.slice()
+  const initial=out.map(c=>c.slice())
+  const envelope=new Float32Array(length)
+  for(const c of initial)for(let i=0;i<length;i++)envelope[i]=Math.max(envelope[i],Math.abs(c[i]))
   let boost=normalize?target-loud(out):0
   progress(.42)
   // Look ahead 5 ms. Track a sliding maximum with a monotonic queue.
   function limit(gain){
     const q=new Uint32Array(256)
     let first=0,next=0,amp=1
-    for(let i=0;i<out.length+220;i++){
+    for(let i=0;i<length+220;i++){
       while(first<next&&q[first&255]<i-220)first++
-      if(i<out.length){
-        while(first<next&&Math.abs(initial[q[(next-1)&255]])<=Math.abs(initial[i]))next--
+      if(i<length){
+        while(first<next&&envelope[q[(next-1)&255]]<=envelope[i])next--
         q[next++&255]=i
       }
       if(i<220)continue
-      const desired=Math.min(1,ceiling/(Math.abs(initial[q[first&255]])*gain||1e-20))
+      const desired=Math.min(1,ceiling/(envelope[q[first&255]]*gain||1e-20))
       amp=desired<amp?desired:Math.min(desired,amp+.00028*(1-amp))
-      out[i-220]=initial[i-220]*gain*amp
+      for(let c=0;c<out.length;c++)out[c][i-220]=initial[c][i-220]*gain*amp
     }
   }
   for(let pass=0;pass<3;pass++){
     if(opt.protect)limit(linear(boost))
-    else for(let i=0,g=linear(boost);i<out.length;i++)out[i]=initial[i]*g
+    else for(let c=0,g=linear(boost);c<out.length;c++)for(let i=0;i<length;i++)out[c][i]=initial[c][i]*g
     const diff=target-loud(out)
     if(!normalize||!isFinite(diff)||Math.abs(diff)<.06||!opt.protect)break
     boost+=Math.min(diff,4)
   }
   progress(.65)
-  const factor=Math.min(1,(opt.protect?ceiling:.9999)/peak(out))
-  for(let i=0;i<out.length;i++)out[i]=Math.min(32767,Math.max(-32768,Math.round(out[i]*factor*32768)))/32768
+  const factor=Math.min(1,(opt.protect?ceiling:.9999)/channelPeak(out))
+  for(const c of out)for(let i=0;i<length;i++)c[i]=Math.min(32767,Math.max(-32768,Math.round(c[i]*factor*32768)))/32768
   progress(.83)
-  return {out,before,after:loud(out),inPeak:db(tp),outPeak:db(peak(out))}
+  return {out:Array.isArray(input)?out:out[0],before,after:loud(out),inPeak:db(tp),outPeak:db(channelPeak(out))}
 }
 function wave(x){
-  const buf=new ArrayBuffer(44+2*x.length),view=new DataView(buf)
+  const channels=Array.isArray(x)?x:[x],length=channels[0].length,count=channels.length
+  const buf=new ArrayBuffer(44+2*length*count),view=new DataView(buf)
   const str=(i,s)=>[...s].forEach((c,k)=>view.setUint8(i+k,c.charCodeAt(0)))
   const u=(i,n)=>view.setUint32(i,n,true),w=(i,n)=>view.setUint16(i,n,true)
   str(0,'RIFF');u(4,buf.byteLength-8);str(8,'WAVEfmt ');u(16,16)
-  w(20,1);w(22,1);u(24,44100);u(28,88200);w(32,2);w(34,16)
-  str(36,'data');u(40,2*x.length)
-  for(let i=0;i<x.length;i++)view.setInt16(44+i*2,Math.min(32767,Math.max(-32768,Math.round(x[i]*32768))),true)
+  w(20,1);w(22,count);u(24,44100);u(28,88200*count);w(32,2*count);w(34,16)
+  str(36,'data');u(40,2*length*count)
+  for(let i=0;i<length;i++)for(let c=0;c<count;c++)view.setInt16(44+(i*count+c)*2,Math.min(32767,Math.max(-32768,Math.round(channels[c][i]*32768))),true)
   return new Blob([buf],{type:'audio/wav'})
 }
 function split(x,seconds,title){
   const n=Math.round(seconds*44100),parts=[]
-  if(n<1||Math.ceil(x.length/n)>1000)throw Error('1000')
-  for(let i=0;i<x.length;i+=n){
-    const data=x.subarray(i,i+n)
-    parts.push({name:title+'_'+String(parts.length).padStart(3,'0')+'.wav',frames:data.length,blob:wave(data)})
+  const channels=Array.isArray(x)?x:[x],length=channels[0].length
+  if(n<1||Math.ceil(length/n)>1000)throw Error('1000')
+  for(let i=0;i<length;i+=n){
+    const data=channels.map(c=>c.subarray(i,i+n))
+    parts.push({name:title+'_'+String(parts.length).padStart(3,'0')+'.wav',frames:data[0].length,blob:wave(data)})
   }
   return parts
 }
@@ -572,7 +587,7 @@ function setupLanguage() {
   function apply(next) {
     mode=next
     const preferences=navigator.languages?.length?navigator.languages:[navigator.language]
-    lang=mode==='auto'?(preferences.some(value=>/^ja/i.test(value))?'ja':'en'):mode
+    lang=mode==='auto'?(/^ja(?:-|$)/i.test(preferences[0]||'')?'ja':'en'):mode
     document.documentElement.lang=lang
     for(const button of buttons){
       const selected=button.dataset.langMode===mode
@@ -663,6 +678,8 @@ function bind(id,fn){$(id).onclick=()=>guard(fn)}
 function validated(v){
   if(!v||typeof v!=='object')throw Error('settings')
   const obj={}
+  // Older saved settings predate the optional mono conversion.
+  if(!Object.hasOwn(v,'mono'))v={...v,mono:defaults.mono}
   for(const k of Object.keys(defaults)){
     if(typeof v[k]!==typeof defaults[k])throw Error('settings')
     if(typeof v[k]==='number'&&(Math.abs(v[k]/Number($(k).step)-Math.round(v[k]/Number($(k).step)))>1e-6||!Number.isFinite(v[k])||v[k]<+$(k).min||v[k]>+$(k).max))throw Error('settings')
@@ -837,9 +854,10 @@ function preview(root,x){
   release(root)
   const canvas=node('canvas',root),ctx=canvas.getContext('2d')
   canvas.width=1200;canvas.height=140;ctx.fillStyle='#b7fa72'
+  const channels=Array.isArray(x)?x:[x],length=channels[0].length
   for(let i=0;i<1200;i++){
     let min=0,max=0
-    for(let j=Math.floor(i*x.length/1200);j<Math.floor((i+1)*x.length/1200);j++){min=Math.min(min,x[j]);max=Math.max(max,x[j])}
+    for(const data of channels)for(let j=Math.floor(i*length/1200);j<Math.floor((i+1)*length/1200);j++){min=Math.min(min,data[j]);max=Math.max(max,data[j])}
     ctx.fillRect(i,70-69*max,1,Math.max(1,69*(max-min)))
   }
   const a=node('audio',root)
@@ -917,19 +935,20 @@ async function preflight(list,opt,signal){
 async function decode(f){
   const context=new OfflineAudioContext(1,1,44100)
   try{
-    const audio=await context.decodeAudioData(await f.arrayBuffer())
-    const x=new Float32Array(audio.length)
-    for(let c=0;c<audio.numberOfChannels;c++){
-      const data=audio.getChannelData(c)
-      for(let i=0;i<x.length;i++)x[i]+=data[i]/audio.numberOfChannels
+    let audio=await context.decodeAudioData(await f.arrayBuffer())
+    if(audio.numberOfChannels>2){
+      const stereo=new OfflineAudioContext(2,audio.length,44100)
+      const source=stereo.createBufferSource()
+      source.buffer=audio;source.connect(stereo.destination);source.start()
+      audio=await stereo.startRendering()
     }
-    return x
+    return Array.from({length:audio.numberOfChannels},(_,c)=>audio.getChannelData(c).slice())
   }catch{throw Error('audio')}
 }
 function job(message,signal,progress){
   signal.throwIfAborted()
   const source=[readMidi,renderMidi,processTrack].map(f=>f.toString()).join('\n')+
-    '\nonmessage=({data:m})=>{try{const input=m.input||renderMidi(m.buffer,m.bank,m.piano,m.fallback);const result=m.preview?{out:input}:processTrack(input,m.opt,p=>postMessage({p}));postMessage(result,[result.out.buffer])}catch(e){postMessage({error:e.message})}}'
+    '\nonmessage=({data:m})=>{try{let input=m.input||[renderMidi(m.buffer,m.bank,m.piano,m.fallback)];if(m.opt.mono&&input.length>1){const mix=new Float32Array(input[0].length);for(const channel of input)for(let i=0;i<mix.length;i++)mix[i]+=channel[i]/input.length;input=[mix]}const result=m.preview?{out:input}:processTrack(input,m.opt,p=>postMessage({p}));postMessage(result,result.out.map(c=>c.buffer))}catch(e){postMessage({error:e.message})}}'
   const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}))
   const w=new Worker(url)
   let abort
@@ -942,7 +961,7 @@ function job(message,signal,progress){
       else if(data.p)progress(data.p)
       else resolve(data)
     }
-    w.postMessage(message,message.input?[message.input.buffer]:[message.buffer])
+    w.postMessage(message,message.input?message.input.map(c=>c.buffer):[message.buffer])
   }).finally(()=>{w.terminate();URL.revokeObjectURL(url);signal.removeEventListener('abort',abort)})
 }
 function result(x,r,parts){
@@ -953,7 +972,7 @@ function result(x,r,parts){
   node('small',root,message('変換後試聴','After conversion'))
   preview(node('div',root),r.out)
   const details=node('details',root)
-  const duration=' · '+(r.out.length/44100).toFixed(6)+' s'
+  const duration=' · '+(r.out[0].length/44100).toFixed(6)+' s · '+r.out.length+' ch'
   node('summary',details,message(parts.length+' 区間'+duration,parts.length+' parts'+duration))
   for(const p of parts){
     const row=node('div',details);row.className='row spread'
@@ -1030,7 +1049,7 @@ async function run(selection,previewOnly=false){
         if(previewOnly){
           preview(x.player,r.out);statusLine(message('試聴できます','Preview ready'));continue
         }
-        const count=Math.ceil(r.out.length/Math.round(opt.seconds*44100))
+        const count=Math.ceil(r.out[0].length/Math.round(opt.seconds*44100))
         if(Object.hasOwn(known,base)&&known[base].includes(count)){
           base+='_sl'
           report(message('既存プレーヤーの固定設定を避けるため出力名を変更しました '+base,'Renamed to avoid fixed player timings '+base))

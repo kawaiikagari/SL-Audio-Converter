@@ -1,18 +1,23 @@
 function processTrack(input,opt,progress=()=>{}){
   const rate=44100,db=x=>20*Math.log10(x),linear=x=>10**(x/20)
+  const channels=Array.isArray(input)?input:[input],length=channels[0].length
   // BS.1770 K weighting, 44.1 kHz. Blocks overlap by 75 percent.
   function loud(x){
     const power=[]
+    let tail=0
+    for(const channel of x){
     let x1=0,x2=0,y1=0,y2=0,z1=0,z2=0,sum=0
-    for(let i=0;i<x.length;i++){
-      const a=x[i]
+    for(let i=0;i<length;i++){
+      const a=channel[i]
       const y=1.53084123005*a-2.65097999515*x1+1.16907907992*x2+1.66365511326*y1-.71259542807*y2
       const z=y-2*y1+y2+1.98916967363*z1-.98919903579*z2
       x2=x1;x1=a;y2=y1;y1=y;z2=z1;z1=z
       sum+=z*z
-      if((i+1)%4410===0){power.push(sum);sum=0}
+      if((i+1)%4410===0){const block=(i+1)/4410-1;power[block]=(power[block]||0)+sum;sum=0}
     }
-    if(power.length<4)return -.691+10*Math.log10((power.reduce((a,b)=>a+b,0)+sum)/x.length)
+    tail+=sum
+    }
+    if(power.length<4)return -.691+10*Math.log10((power.reduce((a,b)=>a+b,0)+tail)/length)
     const blocks=[]
     for(let i=3;i<power.length;i++){
       const m=(power[i-3]+power[i-2]+power[i-1]+power[i])/17640
@@ -46,69 +51,76 @@ function processTrack(input,opt,progress=()=>{}){
     }
     return max
   }
-  const before=loud(input),tp=peak(input)
+  const channelPeak=x=>Math.max(...x.map(peak))
+  const before=loud(channels),tp=channelPeak(channels)
   if(!isFinite(tp))throw Error('PCM')
   progress(.32)
   const target=opt.lufs,ceiling=linear(opt.peak-.08)
   const normalize=opt.normalize&&isFinite(before)
-  const out=input.slice()
+  const out=channels.map(c=>c.slice())
   if(normalize){
     const gain=linear(Math.min(48,target-before))
     let envelope=0
-    for(let i=0;i<out.length;i++){
-      const a=input[i]*gain,m=Math.abs(a)
+    for(let i=0;i<length;i++){
+      let m=0
+      for(const c of channels)m=Math.max(m,Math.abs(c[i]*gain))
       envelope+=(m-envelope)*(m>envelope?.0045:.00023)
-      out[i]=a*(envelope>.48?(.48/envelope)**.5:1)
+      const linkedGain=gain*(envelope>.48?(.48/envelope)**.5:1)
+      for(let c=0;c<out.length;c++)out[c][i]=channels[c][i]*linkedGain
     }
   }
-  const initial=out.slice()
+  const initial=out.map(c=>c.slice())
+  const envelope=new Float32Array(length)
+  for(const c of initial)for(let i=0;i<length;i++)envelope[i]=Math.max(envelope[i],Math.abs(c[i]))
   let boost=normalize?target-loud(out):0
   progress(.42)
   // Look ahead 5 ms. Track a sliding maximum with a monotonic queue.
   function limit(gain){
     const q=new Uint32Array(256)
     let first=0,next=0,amp=1
-    for(let i=0;i<out.length+220;i++){
+    for(let i=0;i<length+220;i++){
       while(first<next&&q[first&255]<i-220)first++
-      if(i<out.length){
-        while(first<next&&Math.abs(initial[q[(next-1)&255]])<=Math.abs(initial[i]))next--
+      if(i<length){
+        while(first<next&&envelope[q[(next-1)&255]]<=envelope[i])next--
         q[next++&255]=i
       }
       if(i<220)continue
-      const desired=Math.min(1,ceiling/(Math.abs(initial[q[first&255]])*gain||1e-20))
+      const desired=Math.min(1,ceiling/(envelope[q[first&255]]*gain||1e-20))
       amp=desired<amp?desired:Math.min(desired,amp+.00028*(1-amp))
-      out[i-220]=initial[i-220]*gain*amp
+      for(let c=0;c<out.length;c++)out[c][i-220]=initial[c][i-220]*gain*amp
     }
   }
   for(let pass=0;pass<3;pass++){
     if(opt.protect)limit(linear(boost))
-    else for(let i=0,g=linear(boost);i<out.length;i++)out[i]=initial[i]*g
+    else for(let c=0,g=linear(boost);c<out.length;c++)for(let i=0;i<length;i++)out[c][i]=initial[c][i]*g
     const diff=target-loud(out)
     if(!normalize||!isFinite(diff)||Math.abs(diff)<.06||!opt.protect)break
     boost+=Math.min(diff,4)
   }
   progress(.65)
-  const factor=Math.min(1,(opt.protect?ceiling:.9999)/peak(out))
-  for(let i=0;i<out.length;i++)out[i]=Math.min(32767,Math.max(-32768,Math.round(out[i]*factor*32768)))/32768
+  const factor=Math.min(1,(opt.protect?ceiling:.9999)/channelPeak(out))
+  for(const c of out)for(let i=0;i<length;i++)c[i]=Math.min(32767,Math.max(-32768,Math.round(c[i]*factor*32768)))/32768
   progress(.83)
-  return {out,before,after:loud(out),inPeak:db(tp),outPeak:db(peak(out))}
+  return {out:Array.isArray(input)?out:out[0],before,after:loud(out),inPeak:db(tp),outPeak:db(channelPeak(out))}
 }
 function wave(x){
-  const buf=new ArrayBuffer(44+2*x.length),view=new DataView(buf)
+  const channels=Array.isArray(x)?x:[x],length=channels[0].length,count=channels.length
+  const buf=new ArrayBuffer(44+2*length*count),view=new DataView(buf)
   const str=(i,s)=>[...s].forEach((c,k)=>view.setUint8(i+k,c.charCodeAt(0)))
   const u=(i,n)=>view.setUint32(i,n,true),w=(i,n)=>view.setUint16(i,n,true)
   str(0,'RIFF');u(4,buf.byteLength-8);str(8,'WAVEfmt ');u(16,16)
-  w(20,1);w(22,1);u(24,44100);u(28,88200);w(32,2);w(34,16)
-  str(36,'data');u(40,2*x.length)
-  for(let i=0;i<x.length;i++)view.setInt16(44+i*2,Math.min(32767,Math.max(-32768,Math.round(x[i]*32768))),true)
+  w(20,1);w(22,count);u(24,44100);u(28,88200*count);w(32,2*count);w(34,16)
+  str(36,'data');u(40,2*length*count)
+  for(let i=0;i<length;i++)for(let c=0;c<count;c++)view.setInt16(44+(i*count+c)*2,Math.min(32767,Math.max(-32768,Math.round(channels[c][i]*32768))),true)
   return new Blob([buf],{type:'audio/wav'})
 }
 function split(x,seconds,title){
   const n=Math.round(seconds*44100),parts=[]
-  if(n<1||Math.ceil(x.length/n)>1000)throw Error('1000')
-  for(let i=0;i<x.length;i+=n){
-    const data=x.subarray(i,i+n)
-    parts.push({name:title+'_'+String(parts.length).padStart(3,'0')+'.wav',frames:data.length,blob:wave(data)})
+  const channels=Array.isArray(x)?x:[x],length=channels[0].length
+  if(n<1||Math.ceil(length/n)>1000)throw Error('1000')
+  for(let i=0;i<length;i+=n){
+    const data=channels.map(c=>c.subarray(i,i+n))
+    parts.push({name:title+'_'+String(parts.length).padStart(3,'0')+'.wav',frames:data[0].length,blob:wave(data)})
   }
   return parts
 }

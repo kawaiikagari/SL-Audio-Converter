@@ -1,5 +1,6 @@
 {
   "seconds": 10,
+  "mono": false,
   "normalize": true,
   "lufs": -14,
   "peak": -1,

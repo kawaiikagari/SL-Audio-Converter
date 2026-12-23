@@ -41,6 +41,8 @@ function bind(id,fn){$(id).onclick=()=>guard(fn)}
 function validated(v){
   if(!v||typeof v!=='object')throw Error('settings')
   const obj={}
+  // Older saved settings predate the optional mono conversion.
+  if(!Object.hasOwn(v,'mono'))v={...v,mono:defaults.mono}
   for(const k of Object.keys(defaults)){
     if(typeof v[k]!==typeof defaults[k])throw Error('settings')
     if(typeof v[k]==='number'&&(Math.abs(v[k]/Number($(k).step)-Math.round(v[k]/Number($(k).step)))>1e-6||!Number.isFinite(v[k])||v[k]<+$(k).min||v[k]>+$(k).max))throw Error('settings')
@@ -215,9 +217,10 @@ function preview(root,x){
   release(root)
   const canvas=node('canvas',root),ctx=canvas.getContext('2d')
   canvas.width=1200;canvas.height=140;ctx.fillStyle='#b7fa72'
+  const channels=Array.isArray(x)?x:[x],length=channels[0].length
   for(let i=0;i<1200;i++){
     let min=0,max=0
-    for(let j=Math.floor(i*x.length/1200);j<Math.floor((i+1)*x.length/1200);j++){min=Math.min(min,x[j]);max=Math.max(max,x[j])}
+    for(const data of channels)for(let j=Math.floor(i*length/1200);j<Math.floor((i+1)*length/1200);j++){min=Math.min(min,data[j]);max=Math.max(max,data[j])}
     ctx.fillRect(i,70-69*max,1,Math.max(1,69*(max-min)))
   }
   const a=node('audio',root)
@@ -295,19 +298,20 @@ async function preflight(list,opt,signal){
 async function decode(f){
   const context=new OfflineAudioContext(1,1,44100)
   try{
-    const audio=await context.decodeAudioData(await f.arrayBuffer())
-    const x=new Float32Array(audio.length)
-    for(let c=0;c<audio.numberOfChannels;c++){
-      const data=audio.getChannelData(c)
-      for(let i=0;i<x.length;i++)x[i]+=data[i]/audio.numberOfChannels
+    let audio=await context.decodeAudioData(await f.arrayBuffer())
+    if(audio.numberOfChannels>2){
+      const stereo=new OfflineAudioContext(2,audio.length,44100)
+      const source=stereo.createBufferSource()
+      source.buffer=audio;source.connect(stereo.destination);source.start()
+      audio=await stereo.startRendering()
     }
-    return x
+    return Array.from({length:audio.numberOfChannels},(_,c)=>audio.getChannelData(c).slice())
   }catch{throw Error('audio')}
 }
 function job(message,signal,progress){
   signal.throwIfAborted()
   const source=[readMidi,renderMidi,processTrack].map(f=>f.toString()).join('\n')+
-    '\nonmessage=({data:m})=>{try{const input=m.input||renderMidi(m.buffer,m.bank,m.piano,m.fallback);const result=m.preview?{out:input}:processTrack(input,m.opt,p=>postMessage({p}));postMessage(result,[result.out.buffer])}catch(e){postMessage({error:e.message})}}'
+    '\nonmessage=({data:m})=>{try{let input=m.input||[renderMidi(m.buffer,m.bank,m.piano,m.fallback)];if(m.opt.mono&&input.length>1){const mix=new Float32Array(input[0].length);for(const channel of input)for(let i=0;i<mix.length;i++)mix[i]+=channel[i]/input.length;input=[mix]}const result=m.preview?{out:input}:processTrack(input,m.opt,p=>postMessage({p}));postMessage(result,result.out.map(c=>c.buffer))}catch(e){postMessage({error:e.message})}}'
   const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}))
   const w=new Worker(url)
   let abort
@@ -320,7 +324,7 @@ function job(message,signal,progress){
       else if(data.p)progress(data.p)
       else resolve(data)
     }
-    w.postMessage(message,message.input?[message.input.buffer]:[message.buffer])
+    w.postMessage(message,message.input?message.input.map(c=>c.buffer):[message.buffer])
   }).finally(()=>{w.terminate();URL.revokeObjectURL(url);signal.removeEventListener('abort',abort)})
 }
 function result(x,r,parts){
@@ -331,7 +335,7 @@ function result(x,r,parts){
   node('small',root,message('変換後試聴','After conversion'))
   preview(node('div',root),r.out)
   const details=node('details',root)
-  const duration=' · '+(r.out.length/44100).toFixed(6)+' s'
+  const duration=' · '+(r.out[0].length/44100).toFixed(6)+' s · '+r.out.length+' ch'
   node('summary',details,message(parts.length+' 区間'+duration,parts.length+' parts'+duration))
   for(const p of parts){
     const row=node('div',details);row.className='row spread'
@@ -408,7 +412,7 @@ async function run(selection,previewOnly=false){
         if(previewOnly){
           preview(x.player,r.out);statusLine(message('試聴できます','Preview ready'));continue
         }
-        const count=Math.ceil(r.out.length/Math.round(opt.seconds*44100))
+        const count=Math.ceil(r.out[0].length/Math.round(opt.seconds*44100))
         if(Object.hasOwn(known,base)&&known[base].includes(count)){
           base+='_sl'
           report(message('既存プレーヤーの固定設定を避けるため出力名を変更しました '+base,'Renamed to avoid fixed player timings '+base))

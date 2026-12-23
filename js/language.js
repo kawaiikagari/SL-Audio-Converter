@@ -28,7 +28,7 @@ function setupLanguage() {
   function apply(next) {
     mode=next
     const preferences=navigator.languages?.length?navigator.languages:[navigator.language]
-    lang=mode==='auto'?(preferences.some(value=>/^ja/i.test(value))?'ja':'en'):mode
+    lang=mode==='auto'?(/^ja(?:-|$)/i.test(preferences[0]||'')?'ja':'en'):mode
     document.documentElement.lang=lang
     for(const button of buttons){
       const selected=button.dataset.langMode===mode
