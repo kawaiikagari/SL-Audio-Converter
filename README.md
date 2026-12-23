@@ -3,7 +3,9 @@ Second Life Audio Converter, Loudness Optimizer and Splitter
 
 Open **index.html** directly in Chrome or Edge, or serve this tree from the root of GitHub Pages. No build, sign-in or external audio service is required. See the [日英マニュアル / bilingual manual](docs/index.html) and [development history](CHANGELOG.md).
 
-v0.1.2。標準は10秒。全曲共通の分割長を5～30秒（0.01秒単位）で変更できます。出力は44.1 kHz、16 bitのPCM WAV。「モノラルに変換」は標準でオフ。元のステレオ音源は左右を維持し、チェック時だけ平均して1チャンネルにします。元がモノラルの音源と現在のMIDI演奏は1チャンネルです。3チャンネル以上の音源はブラウザでステレオにまとめます。設定は試聴・個別WAV・ZIP・フォルダ保存に共通です。旧設定JSONも読み込めます。
+v0.1.3。標準は10秒。全曲共通の分割長を5～30秒（0.01秒単位）で変更できます。出力は44.1 kHz、16 bitのPCM WAV。「モノラルに変換」は標準でオフ。元のステレオ音源は左右を維持し、チェック時だけ平均して1チャンネルにします。元がモノラルの音源と現在のMIDI演奏は1チャンネルです。3チャンネル以上の音源はブラウザでステレオにまとめます。設定は試聴・個別WAV・ZIP・フォルダ保存に共通です。旧設定JSONも読み込めます。
+
+保存先パネルに「保存先を開く」を追加。指定済みフォルダーから標準のファイル選択画面を開き、その画面が提供する名前変更・削除・コピー／貼り付け・新規フォルダーなどを利用します。整理後はキャンセルで閉じます。Open destination uses the browser's standard file dialog, starting in the chosen output folder. File operations are provided by the OS. See [showOpenFilePicker](https://developer.mozilla.org/en-US/docs/Web/API/Window/showOpenFilePicker).
 
 The app and manual automatically use Japanese when the browser's first preferred language is Japanese, and English otherwise. Auto / 日本語 / English overrides are remembered and carried through links. アプリと取説はブラウザの最優先言語に合わせて日英を自動選択し、手動切替も保存します。
 

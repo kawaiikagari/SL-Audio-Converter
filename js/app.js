@@ -29,6 +29,7 @@ function problem(e){
     settings:message('設定値またはJSONが不正です','Invalid settings or JSON'),
     audio:message('このブラウザで音声をデコードできません','Browser cannot decode this audio'),
     access:message('フォルダの再選択または許可が必要です','Choose the folder again or grant access'),
+    folderBrowser:message('このブラウザでは保存先を開けません。ChromeまたはEdgeを利用してください','Cannot open the destination in this browser. Use Chrome or Edge'),
     name:message('出力名を半角英数字と _ で入力してください','Use ASCII letters, digits and underscores for output names'),
     bank:message('同梱音源を読み込めません','Bundled bank unavailable')
   }
@@ -79,6 +80,8 @@ function refresh(){
   const name=cfg.outputFolder
   localized($('outputInfo'),name?(dirs.output?name:message(name+'（要再選択）',name+' (reselect)')):message('変換後、WAV または ZIP をダウンロード','Download WAV or ZIP after conversion'))
   $('unset').hidden=!cfg.outputFolder
+  $('openOutput').disabled=!dirs.output||!window.showOpenFilePicker
+  localized($('openOutput'),!window.showOpenFilePicker?message('ChromeまたはEdgeで利用できます','Available in Chrome or Edge'):!dirs.output?message('先に保存先フォルダを指定してください','Choose a destination folder first'):message('保存先を標準のファイル選択画面で開きます','Browse the destination in the standard file dialog'),'title')
   $('lufs').disabled=!$('normalize').checked
   $('peak').disabled=!$('protect').checked
 }
@@ -136,6 +139,12 @@ for(const k of keys)$(k).addEventListener('change',refresh)
 async function permission(h,mode){
   if(await h.queryPermission({mode})!=='granted'&&await h.requestPermission({mode})!=='granted')throw Error('access')
 }
+bind('openOutput',async()=>{
+  if(!dirs.output)throw Error('access')
+  if(!window.showOpenFilePicker)throw Error('folderBrowser')
+  // Keep the user gesture for the native dialog. Selected handles are for browsing only.
+  await showOpenFilePicker({startIn:dirs.output,multiple:true,excludeAcceptAllOption:false})
+})
 bind('destination',async()=>{
   if(!window.showDirectoryPicker)throw Error('access')
   dirs.output=await showDirectoryPicker({mode:'readwrite',id:'sl-output'})
